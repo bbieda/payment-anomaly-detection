@@ -38,7 +38,7 @@ Requirements: Python 3.10+, Node.js 18+ (only for the dashboard).
 ```bash
 git clone <repo-url> && cd payment-anomaly-detection
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt    # app + tests/notebooks; runtime only: requirements.txt
 
 # 1) Data: Kaggle "Credit Card Fraud Detection" (mlg-ulb/creditcardfraud) -> data/raw/creditcard.csv
 #    No data yet? python -m anomaly.synthetic data/raw/creditcard.csv   (synthetic, for testing only)
@@ -185,7 +185,7 @@ Wymagania: Python 3.10+, Node.js 18+ (tylko do panelu).
 ```bash
 git clone <adres-repo> && cd payment-anomaly-detection
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt    # aplikacja + testy/notebooki; samo uruchomienie: requirements.txt
 
 # 1) Dane: Kaggle "Credit Card Fraud Detection" (mlg-ulb/creditcardfraud) -> data/raw/creditcard.csv
 #    Brak danych? python -m anomaly.synthetic data/raw/creditcard.csv   (syntetyczne, tylko do testów)

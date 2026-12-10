@@ -29,7 +29,7 @@ Próba oceny transakcji innego schematu zwraca czytelny błąd 422.
 Wpis w `REGISTRY` (anomaly/models.py): nazwa, rodzaj, builder, parametry domyślne. Reszta (trening, metryki,
 API, panel) działa bez zmian.
 
-## Frontend (v0.3)
+## Frontend
 Panel React (`frontend/`) jest osobną warstwą nad API: `api.js` (klient), `store.jsx` (modele), `modules/` (strony) z rejestrem
 `modules/index.js`. Backend może serwować zbudowany panel (`frontend/dist`) pod `/`, więc demo wymaga jednej komendy.
 Dla źródeł i modeli panel jest generyczny: lista źródeł (`/api/sources`) i modeli (`/api/models`) pochodzi z backendu,

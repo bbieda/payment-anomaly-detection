@@ -4,9 +4,10 @@ import re
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from anomaly.models import REGISTRY
 from anomaly.profile import train_profile
 
-from ..connectors.csv_source import parse_csv
+from ..connectors.csv_source import parse_csv_with_skipped
 from ..connectors.simulated import SimulatedSource
 from ..deps import get_db
 from ..services.scoring import resolve_model, save_results, score_transactions, summarize
@@ -24,7 +25,7 @@ class SimulateRequest(BaseModel):
 
 
 async def _read(file: UploadFile) -> bytes:
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD + 1)    # read at most one byte past the limit
     if len(content) > MAX_UPLOAD:
         raise HTTPException(413, "Plik jest za duży (limit 20 MB).")
     return content
@@ -57,7 +58,7 @@ def simulate(req: SimulateRequest, request: Request, db=Depends(get_db)):
 async def upload(request: Request, file: UploadFile = File(...), model: str | None = Form(None), db=Depends(get_db)):
     store = request.app.state.store
     try:
-        txs = parse_csv(await _read(file))
+        txs, skipped = parse_csv_with_skipped(await _read(file))
         res = score_transactions(store, resolve_model(store, model), txs)
     except ValueError as e:
         if type(e).__name__ == "SchemaMismatch":
@@ -66,7 +67,7 @@ async def upload(request: Request, file: UploadFile = File(...), model: str | No
     except (KeyError, LookupError) as e:
         raise to_http(e)
     save_results(db, "sandbox_csv", res)
-    return summarize(res)
+    return {**summarize(res), "n_skipped": skipped}
 
 
 @router.post("/sandbox/profile/train")
@@ -74,9 +75,14 @@ async def train_user_profile(request: Request, file: UploadFile = File(...), nam
     """Buduje model profilu z własnej historii transakcji (Isolation Forest, bez etykiet)."""
     if not re.fullmatch(r"[a-z0-9_]{3,40}", name):
         raise HTTPException(422, "Nazwa modelu: 3-40 znaków [a-z0-9_].")
+    # never overwrite a registry model or any model that already exists in the model directory
+    if name in REGISTRY or name in request.app.state.store.names():
+        raise HTTPException(409, f"Model o nazwie '{name}' już istnieje; wybierz inną nazwę.")
     try:
-        meta = train_profile(parse_csv(await _read(file)), out_dir=request.app.state.model_dir, name=name)
+        txs, skipped = parse_csv_with_skipped(await _read(file))
+        meta = train_profile(txs, out_dir=request.app.state.model_dir, name=name)
     except ValueError as e:
         raise HTTPException(422, str(e))
     request.app.state.store.refresh()
-    return {"name": meta["name"], "schema": meta["schema"], "n_train": meta["n_train"], "threshold": meta["threshold"]}
+    return {"name": meta["name"], "schema": meta["schema"], "n_train": meta["n_train"], "threshold": meta["threshold"],
+            "n_skipped": skipped}

@@ -4,11 +4,11 @@
 # pełny przebieg na prawdziwych danych (kilkanaście–kilkadziesiąt minut, zależnie od komputera)
 python -m anomaly.experiments --data data/raw/creditcard.csv --out results --what all
 
-# osobno: main | niu | imbalance | rolling | pairs (pairs wczytuje results/csv/scores_test.npz, bez ponownego uczenia)
+# osobno: main | niu | imbalance | rolling | sweep | pairs (pairs wczytuje results/csv/scores_test.npz, bez ponownego uczenia)
 python -m anomaly.experiments --what main,rolling --seeds 5 --bootstrap 1000
 
 # szybki test na danych syntetycznych (kilka sekund)
-python -m anomaly.experiments --synthetic 20000 --fast --seeds 2 --bootstrap 100 --out /tmp/res
+python -m anomaly.experiments --synthetic 20000 --fast --seeds 2 --bootstrap 100 --out results_test
 ```
 
 ## Co robi każdy moduł
@@ -46,7 +46,7 @@ Tabele używają `booktabs` i `float` (opcja `[H]`), a liczby mają przecinek dz
 ## Bootstrap parami
 Dla pary modeli A i B w każdej próbie bootstrapowej losujemy te same transakcje testowe i liczymy PR-AUC(A) − PR-AUC(B). Raportujemy różnicę na pełnym teście, 95% przedział
 percentylowy i orientacyjne $p$ (dwustronne, z rozkładu bootstrapowego). Różnica jest „istotna”, jeśli przedział nie zawiera zera. Uwaga: to zmienność zbioru testowego
-(przy 52 oszustwach duża), a nie zmienność treningu; przy 28 parach nie ma korekty na wielokrotne porównania, więc traktuj wyniki jako opisowe.
+(przy 52 oszustwach duża), a nie zmienność treningu; przy 21 parach nie ma korekty na wielokrotne porównania, więc traktuj wyniki jako opisowe.
 
 ## Sweep: diagnoza LOF i strojenie
 Przy LOF ROC AUC wynosi 0,50, co sugeruje brak sygnału. Hipoteza: długi ogon `Amount` (po `RobustScaler`) dominuje odległości. `--what sweep` sprawdza ją

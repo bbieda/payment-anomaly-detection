@@ -53,13 +53,18 @@ def predict(req: PredictRequest, request: Request, db=Depends(get_db)):
     return {**r, "risk": "high" if r["is_anomaly"] else "low"}   # TODO: skala ryzyka z percentyli
 
 
+def _utc_iso(dt: datetime) -> str:
+    # SQLite drops tzinfo; values are stored in UTC, so re-attach it for clients
+    return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat()
+
+
 @router.get("/transactions/recent")
-def recent(limit: int = 50, source: str | None = None, db=Depends(get_db)):
+def recent(limit: int = Query(50, ge=1, le=500), source: str | None = None, db=Depends(get_db)):
     q = db.query(Prediction)
     if source:
         q = q.filter(Prediction.source == source)
-    rows = q.order_by(Prediction.id.desc()).limit(min(limit, 500)).all()
-    return [{"id": r.id, "tx_id": r.tx_id, "source": r.source, "created_at": r.created_at.isoformat(),
+    rows = q.order_by(Prediction.id.desc()).limit(limit).all()
+    return [{"id": r.id, "tx_id": r.tx_id, "source": r.source, "created_at": _utc_iso(r.created_at),
              "model": r.model_name, "score": r.score, "is_anomaly": r.is_anomaly, "amount": r.amount,
              "merchant": r.merchant, "label": r.label} for r in rows]
 
@@ -73,6 +78,8 @@ def stream_next(request: Request, source: str = "simulated", model: str | None =
     try:
         name = resolve_model(store, model)
         schema = store.meta(name).get("schema", "kaggle_pca")
+        # snap to a fixed grid so near-identical rates share one cached stream
+        fraud_rate = None if fraud_rate is None else round(fraud_rate, 3)
         key = (source, schema, fraud_rate)
         if key not in app.state.streams:
             if source == "simulated":
