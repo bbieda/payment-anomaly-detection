@@ -3,7 +3,9 @@
 fraud_rate > 0: tryb demo -- strumień wzbogacony o prawdziwe oszustwa z zbioru testowego
 (naturalnie jest ich 0,12%, więc na żywo prawie nigdy nie byłoby alertu).
 """
+import os
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import numpy as np
 
@@ -12,11 +14,17 @@ from anomaly.data import FEATURES, TARGET, load_raw, temporal_split
 from .base import Transaction, TransactionSource
 
 
+@lru_cache(maxsize=2)
+def _test_split(data_path: str, mtime: float):
+    """Test split loaded once per file version and shared (read-only) by all ReplaySource instances."""
+    return temporal_split(load_raw(data_path))[2].reset_index(drop=True)
+
+
 class ReplaySource(TransactionSource):
     name = "replay"
 
     def __init__(self, data_path: str, fraud_rate: float = 0.0, seed: int = 0):
-        df = temporal_split(load_raw(data_path))[2].reset_index(drop=True)
+        df = _test_split(str(data_path), os.path.getmtime(data_path))
         self.fraud_rate = fraud_rate
         self._fraud = df[df[TARGET] == 1]
         self._normal = df[df[TARGET] == 0] if fraud_rate > 0 else df
