@@ -28,4 +28,4 @@ class BankSource(TransactionSource):
         self.provider, self.credentials = provider, credentials
 
     def fetch(self, limit: int = 1) -> list[Transaction]:
-        raise NotImplementedError("Konektor bankowy nie jest jeszcze zaimplementowany (zob. docs/bank_api.md).")
+        raise NotImplementedError("Konektor bankowy nie jest jeszcze zaimplementowany (zob. docs/architecture.md).")

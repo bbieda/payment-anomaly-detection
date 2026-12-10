@@ -2,7 +2,7 @@
 
 Zbiór: Kaggle ULB Credit Card Fraud (284 807 transakcji, 492 oszustwa). Podział czasowy 70/15/15: trening 199 364 (384 oszustwa), walidacja 42 721 (56), test 42 722 (52).
 Próg decyzyjny każdego modelu: maksymalizacja F1 na walidacji. Główna miara: PR-AUC (pole pod krzywą precision–recall), bo przy 0,17% oszustw ROC AUC maskuje trudność zadania.
-Wyniki generuje `python -m anomaly.experiments` (5 seedów: 42–46, bootstrap 500). Hiperparametry OCSVM i autoenkodera wg [2], reszta modeli ma własne wartości domyślne.
+Wyniki generuje `python -m anomaly.experiments`. Eksperyment główny (§1–2): 5 seedów (42–46), bootstrap 500; niezbalansowanie (§4): 3 seedy (42–44); ustawienie zbliżone do [2] (§3, 5-krotna CV), strojenie (§5) i okna czasowe (§6): jeden seed (42). Hiperparametry OCSVM i autoenkodera wg [2], reszta modeli ma własne wartości domyślne.
 
 ## 1. Wyniki główne (test, średnia ± odchylenie z 5 seedów)
 | Model | PR-AUC | PR-AUC, 95% CI (seed 42) | ROC AUC | F1 | Precision | Recall | Opóźnienie [ms] |
@@ -60,7 +60,7 @@ Modele nadzorowane są więc nieodróżnialne między sobą, ale wszystkie wyra�
 
 Modele nadzorowane wychodzą o ok. 0,01 niżej niż w [2], OCSVM wyżej. Autoenkoder jest nieco niżej, ale to uproszczona implementacja (`MLPRegressor`).
 
-## 4. Niezbalansowanie klas (PR-AUC, test, podział czasowy)
+## 4. Niezbalansowanie klas (PR-AUC, test, podział czasowy, średnia z 3 seedów: 42–44)
 | Model | brak | wagi klas | SMOTE | undersampling |
 |---|---|---|---|---|
 | Regresja logistyczna | 0,650 | 0,711 | 0,650 | 0,671 |
